@@ -1,0 +1,46 @@
+services:
+  backend:
+    build: ./backend
+    container_name: app-backend
+    environment:
+      - PORT=3000
+      - DB_PATH=/app/data/app.db
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+      - NODE_ENV=development
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./backend/data:/app/data
+    depends_on:
+      mlflow:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    container_name: app-frontend
+    environment:
+      - VITE_API_BASE=http://localhost:3000
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+
+  mlflow:
+    image: python:3.11-slim
+    container_name: app-mlflow
+    command: >
+      sh -lc "pip install --no-cache-dir mlflow==2.14.1 && \
+      mlflow server --host 0.0.0.0 --port 5000 \
+      --backend-store-uri sqlite:////mlflow/mlflow.db \
+      --default-artifact-root /mlruns"
+    working_dir: /mlflow
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./mlflow:/mlruns
+      - ./mlflow:/mlflow
+    healthcheck:
+      test: ["CMD", "sh", "-lc", "python - <<'PY'\nimport sys, urllib.request\ntry:\n    with urllib.request.urlopen('http://localhost:5000/api/2.0/mlflow/experiments/list', timeout=2) as r:\n        sys.exit(0 if r.status==200 else 1)\nexcept Exception:\n    sys.exit(1)\nPY"]
+      interval: 5s
+      timeout: 3s
+      retries: 10

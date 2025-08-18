@@ -1,0 +1,25 @@
+{
+  "recommendations": [
+    // Formatter & Lint
+    "esbenp.prettier-vscode",
+    "dbaeumer.vscode-eslint",
+
+    // Prisma
+    "Prisma.prisma",
+
+    // Env & config
+    "mikestead.dotenv",
+    "EditorConfig.EditorConfig",
+
+    // API testing (choose one you like)
+    "humao.rest-client",
+    "rangav.vscode-thunder-client",
+
+    // Docker (compose/dev workflow)
+    "ms-azuretools.vscode-docker",
+
+    // Git utilities
+    "eamodio.gitlens"
+  ],
+  "unwantedRecommendations": []
+}

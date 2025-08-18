@@ -4,16 +4,17 @@ services:
     container_name: app-backend
     environment:
       - PORT=3000
-      - DB_PATH=/app/data/app.db
+      - DATABASE_URL=file:/app/data/app.db
       - MLFLOW_TRACKING_URI=http://mlflow:5000
       - NODE_ENV=development
+      - CORS_ORIGIN=http://localhost:5173,http://127.0.0.1:5173
     ports:
       - "3000:3000"
     volumes:
       - ./backend/data:/app/data
     depends_on:
       mlflow:
-        condition: service_healthy
+        condition: service_started
 
   frontend:
     build: ./frontend
@@ -24,12 +25,16 @@ services:
       - "5173:5173"
     volumes:
       - ./frontend:/app
+      - /app/node_modules
+    command: sh -lc "npm install --no-fund --no-audit && npm run dev"
 
   mlflow:
     image: my-mlflow:2.14.1
     build:
       context: ./mlflow
     container_name: app-mlflow
+    environment:
+      - GUNICORN_CMD_ARGS=--workers 1 --timeout 60
     command: >
       sh -lc "mlflow server --host 0.0.0.0 --port 5000 \
       --backend-store-uri sqlite:////mlflow/mlflow.db \
@@ -42,11 +47,11 @@ services:
       - ./mlflow:/mlflow
       - ./mlflow-scripts:/scripts
     healthcheck:
-      test: ["CMD", "sh", "-lc", "curl -fsS --max-time 8 http://localhost:5000/api/2.0/mlflow/experiments/list >/dev/null || exit 1"]
+      test: ["CMD", "sh", "-lc", "curl -fsS --max-time 4 http://127.0.0.1:5000/ >/dev/null || exit 1"]
       interval: 5s
       timeout: 10s
-      retries: 30
-      start_period: 30s
+      retries: 20
+      start_period: 10s
 
   mlflow-seeder:
     image: my-mlflow:2.14.1

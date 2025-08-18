@@ -8,6 +8,7 @@
     "dev": "ts-node-dev --respawn --transpile-only --require tsconfig-paths/register src/index.ts",
     "build": "tsc",
     "start": "node -r tsconfig-paths/register dist/index.js",
+    "prisma:prepare": "prisma generate && prisma migrate deploy && prisma db seed",
     "migrate": "prisma migrate dev --name init",
     "migrate:deploy": "prisma migrate deploy",
     "seed": "prisma db seed",

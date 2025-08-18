@@ -19,6 +19,8 @@ export const RunsTable: React.FC<Props> = ({ headers, role }) => {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [feedbacks, setFeedbacks] = useState<Record<string, string>>({})
+  const [runFeedbackList, setRunFeedbackList] = useState<Record<string, any[]>>({})
+  const [runFeedbackLoading, setRunFeedbackLoading] = useState<Record<string, boolean>>({})
 
   async function load() {
     setLoading(true)
@@ -42,8 +44,22 @@ export const RunsTable: React.FC<Props> = ({ headers, role }) => {
       await api.postJson('/api/feedback', { run_id, message: msg }, headers)
       setFeedbacks(prev => ({ ...prev, [run_id]: '' }))
       alert('Feedback submitted')
+      // refresh list for this run if opened
+      if (runFeedbackList[run_id]) await loadRunFeedbacks(run_id)
     } catch (e: any) {
       alert(e.message)
+    }
+  }
+
+  const loadRunFeedbacks = async (run_id: string) => {
+    setRunFeedbackLoading(prev => ({ ...prev, [run_id]: true }))
+    try {
+      const list = await api.get(`/api/feedback/by-run/${run_id}`, headers)
+      setRunFeedbackList(prev => ({ ...prev, [run_id]: list }))
+    } catch (e: any) {
+      alert(e.message)
+    } finally {
+      setRunFeedbackLoading(prev => ({ ...prev, [run_id]: false }))
     }
   }
 
@@ -85,7 +101,20 @@ export const RunsTable: React.FC<Props> = ({ headers, role }) => {
                       placeholder="Write feedback"
                     />
                     <button onClick={() => submitFeedback(r.run_id)}>Send</button>
+                    <button onClick={() => loadRunFeedbacks(r.run_id)}>View feedbacks</button>
                   </div>
+                  {runFeedbackLoading[r.run_id] && <div style={{ fontSize: 12, color: '#666' }}>Loading feedbacks...</div>}
+                  {Array.isArray(runFeedbackList[r.run_id]) && (
+                    <ul style={{ marginTop: 6 }}>
+                      {runFeedbackList[r.run_id].length === 0 && <li style={{ color: '#666' }}>No feedbacks</li>}
+                      {runFeedbackList[r.run_id].map((f: any) => (
+                        <li key={f.id}>
+                          <b>{f.user?.username || 'unknown'}</b>: {f.message}
+                          <span style={{ color: '#888', marginLeft: 6 }}>{new Date(f.created_at).toLocaleString()}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </td>
               )}
             </tr>
@@ -98,3 +127,4 @@ export const RunsTable: React.FC<Props> = ({ headers, role }) => {
     </div>
   )
 }
+

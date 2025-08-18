@@ -1,6 +1,23 @@
 import axios from "axios";
 
 const MLFLOW = process.env.MLFLOW_TRACKING_URI || "http://localhost:5000";
+const EXPERIMENT_NAME = process.env.MLFLOW_EXPERIMENT || "demo";
+
+let cachedExperimentId: string | null = null;
+
+async function resolveExperimentId(): Promise<string> {
+  if (cachedExperimentId) return cachedExperimentId;
+  const url = `${MLFLOW}/api/2.0/mlflow/experiments/get-by-name`;
+  try {
+    const resp = await axios.get(url, { params: { experiment_name: EXPERIMENT_NAME }, timeout: 4000 });
+    const id = resp.data?.experiment?.experiment_id as string | undefined;
+    if (!id) throw new Error("experiment_id not found");
+    cachedExperimentId = id;
+    return id;
+  } catch (e: any) {
+    throw new Error(`Failed to resolve experiment '${EXPERIMENT_NAME}': ${e.message}`);
+  }
+}
 
 export type RunInfo = {
   run_id: string;
@@ -16,9 +33,11 @@ export async function fetchRuns(tenantFilter?: string | null): Promise<RunInfo[]
   // - Mapping trả về: chuyển arrays (tags/metrics/params) -> objects dễ dùng ở frontend.
   // - Chú ý: sản xuất nên phân trang (max_results), demo để giá trị lớn 200.
   const url = `${MLFLOW}/api/2.0/mlflow/runs/search`;
+  const experiment_id = await resolveExperimentId();
   const body: any = {
     // Set a high page_size for demo; production should paginate
     max_results: 200,
+    experiment_ids: [experiment_id],
   };
 
   // If you log runs with tag 'tenant', you can set filter: "tags.tenant = 'org_1'"

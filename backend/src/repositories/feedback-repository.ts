@@ -16,4 +16,40 @@ export class FeedbackRepository {
     rows.sort((a, b) => (b._count?._all ?? 0) - (a._count?._all ?? 0));
     return rows.map((r) => ({ run_id: r.run_id, count: r._count?._all ?? 0 }));
   }
+
+  // List feedbacks for a specific run (newest first), including username
+  static async listByRun(run_id: string) {
+    const prisma = getPrisma();
+    const rows = await prisma.feedbacks.findMany({
+      where: { run_id },
+      orderBy: { created_at: "desc" },
+      include: { users: true },
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      run_id: r.run_id,
+      tenant: r.tenant,
+      message: r.message,
+      created_at: r.created_at,
+      user: { id: r.users.id, username: r.users.username },
+    }));
+  }
+
+  // Recent feedbacks across all runs (admin usage)
+  static async recent(limit = 20) {
+    const prisma = getPrisma();
+    const rows = await prisma.feedbacks.findMany({
+      orderBy: { created_at: "desc" },
+      take: limit,
+      include: { users: true },
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      run_id: r.run_id,
+      tenant: r.tenant,
+      message: r.message,
+      created_at: r.created_at,
+      user: { id: r.users.id, username: r.users.username },
+    }));
+  }
 }
